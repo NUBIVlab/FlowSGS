@@ -1,0 +1,32 @@
+name: mpc-flow
+display_name: MPC-Flow
+_target_: samplers.mpc_flow.MPCFlow
+
+# Tuned on motion deblur (test sample 0, 8 samples) for variant=dt, energy=flux2. dt wants a 10-100x smaller lr than
+# rhc: it applies its whole control each step, where rhc with K = 1 applies only the fraction
+# (t - t_next) / t. rhc (K = 1) was tuned at lr 0.2, inner_its 100 on motion deblur;
+# rhc with K > 1 and energy=paper are untuned. The reference CLI defaults,
+# FLUX2/cli_mpc_flow.py in https://github.com/alexdenker/MPCFlow, are --steps 28, --opt-steps 10,
+# --mpc-lr 1e-1, --mpc-rho 0.0; rho = 0 fits the measurement noise in pixel space.
+interpolant_config:
+  num_steps: 20
+  schedule: linear
+
+# Horizon (paper Sec. 3): rhc = receding horizon over the remaining interval [t, 0] in
+# horizon_steps (K) controlled Euler sub-steps (Algorithms 1 and 3); dt = one-step horizon with the
+# value surrogate Phi(x' - t' v(x', t')) (Algorithm 2). rhc with K = 1 is the released FLUX.2 code and
+# needs no gradient through the network; K > 1 backpropagates through K - 1 network calls and dt
+# through one, per inner iteration.
+variant: dt
+horizon_steps: 1 # K, rhc only.
+
+inner_its: 20 # Adam steps on the control per Euler step (--opt-steps).
+lr: 0.005 # Adam learning rate (--mpc-lr), for controls parametrized as image-space displacements.
+rho: 1.0e-6 # Control-energy weight (--mpc-rho).
+# flux2: rho * (1 - t) * ||u||^2, as in the released code; paper: rho * sum_k ||u_k||^2 / h_k,
+# the discretized int ||velocity control||^2 of the paper's objectives (rho ~ 1 / lambda).
+energy: flux2
+
+# Samples per GPU processed at once (null = all). Only memory changes; rhc with K > 1 and dt keep the
+# graph of K - 1 or 1 network calls per sample, about 2 GB per call per sample for the FFHQ NCSN++.
+batch_size: null

@@ -1,0 +1,36 @@
+name: linear-mf_ncsnpp_256
+type: flow
+
+model_config:
+  _target_: models.mf_ncsnpp.MFNCSNpp
+  architecture: mf-ncsnpp
+  schedule: linear
+  zero_init: true      # warm-start from linear_ncsnpp_256; set false to train from scratch
+  img_resolution: 256
+  in_channels: 3
+  out_channels: 3
+  model_channels: 128
+  num_res_blocks: 1
+  channel_mult: [1, 2, 2, 2]
+  attn_resolutions: [16]
+  dropout: 0.0
+
+loss_config:
+  _target_: models.loss.MFLoss
+  schedule: linear
+  objective: imf       # JVP tangent: mf (conditional velocity) | imf (model diagonal, arXiv:2512.02012)
+  p_diag: 1.0          # adaptive loss weighting; 0 = plain L2.
+  p_cons: 1.0          # matched to linear-mfm_ncsnpp_256 so the ablation differs in one thing
+  c: 0.01
+
+optim_config:
+  init: flow           # warm start from: flow (velocity counterpart) | null (from scratch)
+  optimizer: adam
+  lr: 1e-4
+  batch_size: 16       # global (split across GPUs); 13.1 GB/sample at 256x256 -- 105 GB/GPU on 2xH200
+  weight_decay: 0.0
+  warmup_steps: 2000   # linear warmup over the first 2000 steps of MFM training
+  clip: 1.0
+  ema_decay: 0.9999
+  ema_halflife_nimg: 204800
+  ema_rampup_ratio: 0.05

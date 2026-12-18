@@ -1,0 +1,22 @@
+defaults:
+  - _self_
+  - hydra: default
+  - inverse_problem: gaussian_deblur
+  - sampler: flow
+  - model: linear_ncsnpp_256
+  # Flow map used by `sampler.accelerate` while rho anneals; selected from the `model` group, e.g. `acc_model=linear-mf_ncsnpp_256-1`, and overridable as `acc_model.loss_config.*`.
+  - model@acc_model: null
+
+
+name: posterior_sampling
+model_save_path: saved_models
+pretrained_epochs: 500
+acc_pretrained_epochs: 500
+
+wandb: false
+num_samples: 4
+num_samples_save: 4
+verbose: true
+inspect_trajectory: false
+result_path: results
+

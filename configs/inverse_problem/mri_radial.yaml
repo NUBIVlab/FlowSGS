@@ -1,0 +1,42 @@
+name: mri_radial
+seed: 640
+
+operator:
+  _target_: forward_operators.single_coil_mri.SingleCoilMRI
+  name: mri_radial
+  unnorm_shift: 1.0
+  unnorm_scale: 0.5
+  mask:
+    name: radial
+    acceleration: 8.0
+  sigma_noise: 0.02
+  seed: ${inverse_problem.seed}
+
+dataset: &inverse_dataset
+  _target_: datasets.test_dataset.SingleCoilMRIDataset
+  name: fastmri
+  data_path: /path/to/fastMRI/
+  group: knee
+  coil: single
+  img_size: 256
+  num_channels: 1
+  n_dims: 2
+  normalize: true
+  centered: false
+  cmap: bone
+  idx_list: null
+
+train_dataset:
+  <<: *inverse_dataset
+  _target_: datasets.train_dataset.fastMRIDataset
+
+data_generator:
+  _target_: data_generators.mri.MRIDataGenerator
+  operator: ${inverse_problem.operator}
+  dataset: ${inverse_problem.dataset}
+  n_vis: 20
+  seed: ${inverse_problem.seed}
+
+evaluator:
+  _target_: evaluators.mri.MRIEvaluator
+

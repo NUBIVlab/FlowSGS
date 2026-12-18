@@ -1,0 +1,18 @@
+name: flow
+display_name: Flow
+_target_: samplers.flow.FlowSampler
+
+interpolant_config:
+  num_steps: 16
+  schedule: linear
+  diffusion_coeff: kl
+  # SiT regularization of the KL-optimal coefficient: w^KL * sqrt(L_t / (L_t + 2*eta*(w^KL)^2)).
+  # 0 leaves w^KL untouched; larger eta caps it harder where it diverges at the noise end.
+  # Any eta > 0 needs the measured L_t curve from `compute_velocity_loss.py` for this checkpoint.
+  eta: 0.0
+  # Measured (t, L_t) curve for the checkpoint being sampled, from compute_velocity_loss.py.
+  # Only read when eta > 0. null = auto-resolve under saved_models/, which matches on schedule
+  # alone -- set this explicitly whenever more than one curve shares a schedule.
+  loss_curve: null
+
+sde: false

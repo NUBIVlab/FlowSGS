@@ -1,0 +1,38 @@
+name: linear-mfm_ncsnpp_256
+type: flow
+
+model_config:
+  _target_: models.mfm_ncsnpp.MFMNCSNpp
+  architecture: mfm-ncsnpp
+  schedule: linear
+  zero_init: true      # warm-start from linear_ncsnpp_256; set false to train from scratch
+  img_resolution: 256
+  in_channels: 3
+  out_channels: 3
+  model_channels: 128
+  num_res_blocks: 1
+  channel_mult: [1, 2, 2, 2]
+  attn_resolutions: [16]
+  dropout: 0.0
+
+loss_config:
+  _target_: models.loss.MFMLoss
+  schedule: linear
+  objective: eulerian            # matches the Mean Flow ablation arm and the paper's from-data
+                         # choice. Uses a JVP: ~2.8x the memory of semigroup.
+  distillation: false
+  p_diag: 1.0          # adaptive loss weighting; 0 = plain L2.
+  p_cons: 1.0          # (1.0, 1.0) transfers to our mean reduction; (0.5, 1.0) does NOT --
+  c: 0.01              # with mixed p the reduction inverts the balance.
+
+optim_config:
+  init: mf             # warm start from: mf (Mean Flow counterpart) | flow (velocity counterpart) | null (from scratch)
+  optimizer: adam
+  lr: 1e-4
+  batch_size: 8        # global (split across GPUs); 13.1 GB/sample at 256x256
+  weight_decay: 0.0
+  warmup_steps: 2000   # linear warmup over the first 2000 steps of MFM training
+  clip: 1.0
+  ema_decay: 0.9999
+  ema_halflife_nimg: 204800
+  ema_rampup_ratio: 0.05

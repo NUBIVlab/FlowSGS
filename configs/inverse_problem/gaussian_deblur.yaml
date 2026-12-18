@@ -1,0 +1,40 @@
+name: gaussian_deblur
+seed: 115
+
+operator:
+  _target_: forward_operators.deblur.Deblur
+  name: gaussian_deblur
+  unnorm_shift: 1.0
+  unnorm_scale: 0.5
+  sigma_kernel: 3.0
+  sigma_noise: 0.05
+  seed: ${inverse_problem.seed}
+
+dataset: &inverse_dataset
+  _target_: datasets.test_dataset.DeblurDataset
+  name: ffhq
+  data_path: /path/to/FFHQ/
+  group: all
+  img_size: 256
+  num_channels: 3
+  n_dims: 2
+  num_train: 50000
+  normalize: false
+  centered: false
+  idx_list: null
+  cmap: 'gray'
+
+train_dataset:
+  <<: *inverse_dataset
+  _target_: datasets.train_dataset.FFHQDataset
+
+
+data_generator:
+  _target_: data_generators.deblur.DeblurDataGenerator
+  operator: ${inverse_problem.operator}
+  dataset: ${inverse_problem.dataset}
+  n_vis: 20
+  seed: ${inverse_problem.seed}
+
+evaluator:
+  _target_: evaluators.image.ImageEvaluator

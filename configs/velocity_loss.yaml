@@ -1,0 +1,18 @@
+defaults:
+  - _self_
+  - hydra: default
+  - inverse_problem: gaussian_deblur
+  - model: linear_ncsnpp_256
+
+name: velocity_loss
+model_save_path: saved_models
+pretrained_epochs: 500
+
+velocity_loss:
+  schedule: ${model.loss_config.schedule}
+  num_bulk: 128      # uniform t points over [eps, 0.9]
+  num_tail: 128      # log-spaced in (1 - t) over the last decade-and-a-bit, where w_kl blows up
+  num_images: 64     # held-out images; L_t marginalizes over data, so a small sample suffices
+  n_noise: 4         # noise draws per held-out image
+  batch_size: 32
+  seed: 0

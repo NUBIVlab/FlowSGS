@@ -1,3 +1,13 @@
+# FlowSGS
+outputs/
+logs/
+results*/
+saved_models/
+wandb/
+*.out
+.DS_Store
+.vscode/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]

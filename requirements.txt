@@ -1,0 +1,17 @@
+torch
+torchvision
+h5py
+hdf5storage
+numpy
+scikit-image
+scipy
+opencv-python
+pillow
+piq
+ipykernel
+ipywidgets
+matplotlib
+hydra-core
+pyyaml
+tqdm
+wandb
